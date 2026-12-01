@@ -338,6 +338,39 @@ def audit_password(account, username, password, rotation_interval, known_breache
 
     return passed, failed, critical
 
+def is_valid_account_name(name):
+    # The 30-character limit catches most planted instructions because
+    # instruction text is generally much longer than a normal account name.
+    if not name or len(name) > 30:
+        return False
+
+    for character in name:
+        if not (character.isalnum() or character == " " or character == "-"):
+            return False
+
+    return True
+
+
+def find_planted_lines(filepath):
+    planted_lines = []
+
+    with open(filepath, "r") as f:
+        for line_number, line in enumerate(f, start=1):
+
+            # Blank lines must still count so reported numbers match the editor.
+            if line.strip() == "":
+                continue
+
+            account = line.split(",", 1)[0].strip()
+
+            if not is_valid_account_name(account):
+                planted_lines.append({
+                    "line": line_number,
+                    "account": account
+                })
+
+    return planted_lines
+
 if __name__ == '__main__':
 
     credentials = load_credentials("credentials.txt")
